@@ -1,0 +1,200 @@
+﻿<Window x:Class="Converter.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Converter"
+        Title="BMP ↔ JPEG Конвертер"
+        Height="700" Width="1200"
+        Background="#f4f6f9"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <!-- 🔹 Стили кнопок -->
+        <Style TargetType="Button">
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Padding" Value="10 6"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#4a90e2"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#357ABD"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#2C5AA0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 🔹 Заголовок -->
+        <Style TargetType="TextBlock" x:Key="HeaderStyle">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#333"/>
+            <Setter Property="Margin" Value="0 0 0 10"/>
+        </Style>
+
+        <!-- 🔹 Список истории -->
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#ddd"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0 10 0 0"/>
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="#444"/>
+            <Setter Property="BorderThickness" Value="0 0 0 1"/>
+            <Setter Property="BorderBrush" Value="#eee"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#f0f4fa"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#d9e9ff"/>
+                    <Setter Property="Foreground" Value="#222"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <local:DeletedTextConverter x:Key="DeletedTextConverter"/>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <!-- Статус-бар -->
+        </Grid.RowDefinitions>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*"/>
+            <ColumnDefinition Width="3*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 🔹 Левая панель -->
+        <StackPanel Grid.Column="0" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+            <TextBlock Text="Конвертер изображений" Style="{StaticResource HeaderStyle}"/>
+
+            <Border BorderBrush="#ddd" BorderThickness="1" CornerRadius="8" Padding="15" Background="White">
+                <StackPanel>
+                    <Button Content="Выбрать изображение" Click="OnSelectImageHandler"/>
+                    <Button Content="Выбрать папку для сохранения" Click="OnSelectFolderHandler"/>
+                    <Button Content="Конвертировать в JPEG" Click="OnConvertToJpegHandler"/>
+                    <Button Content="Конвертировать в BMP" Click="OnConvertToBmpHandler"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Превью -->
+            <TextBlock Text="Предпросмотр" Style="{StaticResource HeaderStyle}" Margin="0 20 0 10"/>
+            <Border BorderBrush="#ccc" BorderThickness="1" CornerRadius="8" Background="#fafafa" Height="200"
+                AllowDrop="True"
+                DragEnter="PreviewBorder_DragEnter"
+                Drop="PreviewBorder_Drop">
+                        <Grid>
+                            <Image x:Name="PreviewImage" Stretch="Uniform"/>
+                            <TextBlock x:Name="PreviewHintText"
+                           Text="Выберите или перетащите файл"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="Gray" FontStyle="Italic" FontSize="14"/>
+                        </Grid>
+                    </Border>
+        </StackPanel>
+
+        <!-- 🔹 Правая панель: история -->
+        <StackPanel Grid.Column="1" Margin="20 0 0 0">
+            <TextBlock Text="История конвертаций" Style="{StaticResource HeaderStyle}"/>
+
+
+            <DockPanel Margin="0 0 0 10">
+                <StackPanel Orientation="Horizontal">
+                    <!-- Поиск -->
+                    <StackPanel Orientation="Vertical" Margin="0 0 10 0">
+                        <TextBlock Text="Поиск" FontSize="12" Foreground="Gray" Margin="0 0 0 3"/>
+                        <TextBox x:Name="SearchBox" Width="220" Height="28" 
+                     VerticalContentAlignment="Center" 
+                     Background="White"
+                     BorderBrush="#ccc" BorderThickness="1"
+                     TextChanged="SearchBox_TextChanged"/>
+                    </StackPanel>
+
+                    <!-- Сортировка -->
+                    <StackPanel Orientation="Vertical" Margin="0 0 10 0">
+                        <TextBlock Text="Сортировка" FontSize="12" Foreground="Gray" Margin="0 0 0 3"/>
+                        <ComboBox x:Name="SortComboBox" Width="150" Height="28" SelectionChanged="SortComboBox_SelectionChanged">
+                            <ComboBoxItem Content="По имени"/>
+                            <ComboBoxItem Content="По дате"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Фильтр -->
+                    <CheckBox x:Name="ShowDeletedCheckBox" Content="Показывать удалённые" 
+                  VerticalAlignment="Center"
+                  Checked="FilterChanged" Unchecked="FilterChanged"
+                  Margin="0 0 10 0"/>
+
+                    <!-- Очистить поиск -->
+                    <Button Content="Очистить" Width="100" Height="28" Click="ClearSearch"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Список истории -->
+            <ListBox x:Name="HistoryList" MouseDoubleClick="HistoryList_MouseDoubleClick">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" FontSize="13">
+                    <!-- Путь к файлу -->
+                    <Run Text="{Binding OutputPath}">
+                        <Run.Style>
+                            <Style TargetType="Run">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                                        <Setter Property="Foreground" Value="Red"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Run.Style>
+                    </Run>
+                    <!-- "(Удалён)" -->
+                    <Run Text="{Binding IsDeleted, Converter={StaticResource DeletedTextConverter}}" Foreground="Red"/>
+                            </TextBlock>
+
+                            <TextBlock Text="{Binding SourcePath}" FontSize="12" Foreground="Gray"/>
+                            <TextBlock Text="{Binding ConvertedAt, StringFormat='{}{0:dd.MM.yyyy HH:mm}'}"
+                           FontSize="11" Foreground="DarkGray"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Button Content="Очистить историю" Width="150" Height="28" Margin="0 10 0 0" Click="ClearHistory_Click"/>
+        </StackPanel>
+
+        <!-- 🔹 Статус-бар -->
+        <StatusBar Grid.Row="1" Grid.ColumnSpan="2">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusText" Text="Готово" />
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <Button Content="Открыть папку" Click="OnOpenFolderHandler" Padding="5,2"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
